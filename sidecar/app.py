@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
 
 from control.auction.auctioneer import Auctioneer, Bid
 from control.events.publisher import EventPublisher
@@ -19,6 +21,21 @@ from control.router.cascade import CascadeRouter
 from control.supervisor.detectors import Supervisor
 
 app = FastAPI(title="The Regulator", version="0.1.0")
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "REGULATOR_ALLOWED_ORIGINS",
+        "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:4173,http://localhost:4173",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 ledger = LedgerService(os.getenv("DATABASE_URL", "sqlite:///./regulator.db"))
 ledger.initialize()
 router = CascadeRouter()
@@ -26,6 +43,31 @@ publisher = EventPublisher()
 auctioneer = Auctioneer(int(os.getenv("REGULATOR_SLOTS", "5")))
 presets = load_presets()
 hard_cap = Decimal(os.getenv("REGULATOR_CAP_USD", "0.50"))
+
+
+def require_admin(
+    authorization: str = Header(default=""),
+) -> None:
+    admin_token = os.getenv("REGULATOR_ADMIN_TOKEN", "")
+    if admin_token and authorization != f"Bearer {admin_token}":
+        raise HTTPException(status_code=401, detail="admin authorization required")
+
+
+class ModelUpdate(BaseModel):
+    enabled: bool
+    tier: str | None = None
+    input_usd_per_mtok: float | None = Field(default=None, ge=0)
+    output_usd_per_mtok: float | None = Field(default=None, ge=0)
+
+
+class ModelCreate(BaseModel):
+    provider: str
+    model: str
+    base_url: str
+    api_key_env: str
+    tier: str = "mid"
+    input_usd_per_mtok: float = Field(default=1.0, ge=0)
+    output_usd_per_mtok: float = Field(default=3.0, ge=0)
 
 
 @app.get("/health")
@@ -153,6 +195,87 @@ async def list_presets() -> dict[str, dict]:
 @app.post("/v1/presets/{preset_name}")
 async def select_preset(preset_name: str) -> dict:
     return resolve(preset_name, presets)
+
+
+@app.get("/v1/models")
+async def list_models() -> dict:
+    result: dict[str, list[dict]] = {"providers": []}
+    providers: list[dict] = []
+    for provider_name, provider in router.registry.items():
+        for model_name, facts in provider["models"].items():
+            providers.append({
+                "provider": provider_name,
+                "model": model_name,
+                "tier": facts["tier"],
+                "enabled": facts.get("enabled", True),
+                "input_usd_per_mtok": facts["input_usd_per_mtok"],
+                "output_usd_per_mtok": facts["output_usd_per_mtok"],
+                "base_url": os.path.expandvars(provider["base_url"]),
+                "api_key_env": provider["api_key_env"],
+                "key_configured": bool(os.getenv(provider["api_key_env"], "")),
+            })
+    result["providers"] = providers
+    return result
+
+
+@app.post("/v1/models")
+async def create_model(model: ModelCreate, _: None = Depends(require_admin)) -> dict:
+    provider = router.registry.setdefault(model.provider, {
+        "base_url": model.base_url,
+        "api_key_env": model.api_key_env,
+        "models": {},
+    })
+    provider["base_url"] = model.base_url
+    provider["api_key_env"] = model.api_key_env
+    provider["models"][model.model] = {
+        "tier": model.tier,
+        "enabled": True,
+        "input_usd_per_mtok": model.input_usd_per_mtok,
+        "output_usd_per_mtok": model.output_usd_per_mtok,
+    }
+    _save_provider_registry()
+    return {"provider": model.provider, "model": model.model, "enabled": True}
+
+
+@app.patch("/v1/models/{provider}/{model_name}")
+async def update_model(
+    provider: str,
+    model_name: str,
+    update: ModelUpdate,
+    _: None = Depends(require_admin),
+) -> dict:
+    if provider not in router.registry or model_name not in router.registry[provider]["models"]:
+        raise HTTPException(status_code=404, detail="model not found")
+    facts = router.registry[provider]["models"][model_name]
+    facts["enabled"] = update.enabled
+    if update.tier is not None:
+        facts["tier"] = update.tier
+    if update.input_usd_per_mtok is not None:
+        facts["input_usd_per_mtok"] = update.input_usd_per_mtok
+    if update.output_usd_per_mtok is not None:
+        facts["output_usd_per_mtok"] = update.output_usd_per_mtok
+    _save_provider_registry()
+    return {"provider": provider, "model": model_name, **facts}
+
+
+@app.delete("/v1/models/{provider}/{model_name}")
+async def delete_model(
+    provider: str,
+    model_name: str,
+    _: None = Depends(require_admin),
+) -> dict:
+    if provider not in router.registry or model_name not in router.registry[provider]["models"]:
+        raise HTTPException(status_code=404, detail="model not found")
+    del router.registry[provider]["models"][model_name]
+    if not router.registry[provider]["models"]:
+        del router.registry[provider]
+    _save_provider_registry()
+    return {"provider": provider, "model": model_name, "deleted": True}
+
+
+def _save_provider_registry() -> None:
+    path = Path("contracts/provider-registry.json")
+    path.write_text(json.dumps({"providers": router.registry}, indent=2) + "\n", encoding="utf-8")
 
 
 @app.get("/v1/ledger/{tenant}")

@@ -16,7 +16,7 @@ class RoutePlan:
 
 class CascadeRouter:
     def __init__(self) -> None:
-        registry = json.loads(Path("contracts/provider-registry.json").read_text())
+        registry = json.loads(Path("contracts/provider-registry.json").read_text(encoding="utf-8"))
         self.registry = registry["providers"]
         self.cache: dict[str, tuple[float, dict]] = {}
 
@@ -25,7 +25,7 @@ class CascadeRouter:
         first_tier = chain[0]
         for provider_name, provider in self.registry.items():
             for model_name, facts in provider["models"].items():
-                if facts["tier"] == first_tier:
+                if facts.get("enabled", True) and facts["tier"] == first_tier:
                     return RoutePlan(provider_name, model_name, chain)
         provider_name = next(iter(self.registry))
         provider = self.registry[provider_name]
@@ -46,7 +46,7 @@ class CascadeRouter:
         target_tier = chain[index + 1]
         for provider_name, provider in self.registry.items():
             for model_name, facts in provider["models"].items():
-                if facts["tier"] == target_tier:
+                if facts.get("enabled", True) and facts["tier"] == target_tier:
                     return provider_name, model_name
         return None
 

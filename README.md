@@ -27,6 +27,24 @@ curl http://localhost:8000/v1/chat/completions \
 
 Set `PROVIDER_OPENAI_API_KEY` or `PROVIDER_ANTHROPIC_API_KEY` for real provider traffic. Docker Compose is prepared under `deploy/compose.yaml`; Docker is not required for local Python execution.
 
+## GitHub Pages admin console
+
+The static control console is in `docs/` and is deployed automatically by `.github/workflows/pages.yml`.
+
+In repository Settings → Pages, set **Source** to **GitHub Actions**. After deployment, open the Pages URL and choose **Connect backend**.
+
+- Enter the public HTTPS URL of the running Regulator API.
+- Enter `REGULATOR_ADMIN_TOKEN` only if the backend is configured with admin authentication.
+- GitHub Pages can show live model state and add, remove, enable, disable, and price models.
+- Provider API keys are server-side environment variables. The browser receives only key configuration status, never secret values.
+
+Configure CORS on the backend:
+
+```bash
+REGULATOR_ALLOWED_ORIGINS=https://<github-user>.github.io
+REGULATOR_ADMIN_TOKEN=<long-random-token>
+```
+
 ## The Invariant
 
 Every capability must demonstrably reduce at least one of the four resources at equal-or-better task quality — or must directly enable measuring and governing those resources. If it does not, it does not ship.

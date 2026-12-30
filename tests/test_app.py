@@ -24,3 +24,10 @@ def test_hard_cap_header():
         json={"model": "gpt-4o-mini", "messages": []},
     )
     assert response.status_code in (402, 502)
+
+
+def test_model_registry_is_visible():
+    response = client.get("/v1/models")
+    assert response.status_code == 200
+    models = response.json()["providers"]
+    assert any(model["model"] == "gpt-4o-mini" for model in models)
