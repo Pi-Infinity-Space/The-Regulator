@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import time
 from decimal import Decimal
@@ -160,6 +161,23 @@ async def ledger_summary(tenant: str) -> dict:
     return {"tenant": tenant, "envelope": envelope_id, **ledger.snapshot(envelope_id)}
 
 
+@app.get("/v1/events")
+async def event_stream(limit: int = 50) -> list[dict]:
+    event_file = Path("data/events.jsonl")
+    if not event_file.exists():
+        return []
+    events = [json.loads(line) for line in event_file.read_text(encoding="utf-8").splitlines() if line]
+    return list(reversed(events[-limit:]))
+
+
+@app.get("/v1/battery")
+async def battery_results() -> dict:
+    result_file = Path("battery/results/battery-v1.json")
+    if not result_file.exists():
+        return {"verdict": "not-run", "task_count": 0}
+    return json.loads(result_file.read_text(encoding="utf-8"))
+
+
 @app.post("/v1/reconcile")
 async def reconcile(provider_invoice_usd: Decimal) -> dict[str, str]:
     drift = ledger.reconcile(provider_invoice_usd)
@@ -198,4 +216,4 @@ async def clear_auction() -> dict:
 @app.get("/", response_class=HTMLResponse)
 async def dashboard() -> str:
     page = Path("dashboard/index.html")
-    return page.read_text() if page.exists() else "<h1>The Regulator</h1>"
+    return page.read_text(encoding="utf-8") if page.exists() else "<h1>The Regulator</h1>"

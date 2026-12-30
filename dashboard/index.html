@@ -3,45 +3,179 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Regulator</title>
+  <title>The Regulator — Control Plane</title>
   <style>
-    :root { color-scheme: dark; --bg:#09111f; --panel:#111d2e; --line:#26384f; --green:#58d68d; --blue:#67aef7; --orange:#f1b84b; }
-    body { margin:0; font-family:Inter,Segoe UI,sans-serif; background:var(--bg); color:#e8eef7; }
-    main { max-width:1100px; margin:auto; padding:32px 20px; }
-    h1 { margin:0 0 8px } .muted { color:#93a4bb }
-    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:24px 0 }
-    .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px }
-    .metric { font-size:32px; font-weight:700; color:var(--green) }
-    table { width:100%; border-collapse:collapse } th,td { text-align:left; padding:10px; border-bottom:1px solid var(--line) }
-    button,select { background:#17283e; color:white; border:1px solid var(--line); border-radius:8px; padding:9px 12px }
-    @media(max-width:800px){ .grid{grid-template-columns:1fr} }
+    :root {
+      --bg:#07111f; --nav:#0b1728; --panel:#101d2e; --panel-2:#14243a;
+      --line:#223650; --text:#eef4fb; --muted:#92a2b8; --green:#69df9d;
+      --cyan:#65b5ff; --amber:#f2b84b; --red:#ff7b7b; --purple:#a78bfa;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Arial,sans-serif}
+    .shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+    aside{background:var(--nav);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;gap:10px;padding:0 8px 28px;font-weight:800;font-size:18px}
+    .brand-mark{width:34px;height:34px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 18px #65b5ff33}
+    nav{display:grid;gap:6px}.nav-item{border:0;background:transparent;color:var(--muted);padding:11px 12px;border-radius:8px;text-align:left;font-size:14px}
+    .nav-item.active{background:#172a43;color:white}.nav-item.active::before{content:"";display:inline-block;width:3px;height:16px;background:var(--cyan);margin-right:9px;vertical-align:-3px;border-radius:3px}
+    .side-status{margin-top:auto;padding:14px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+    main{padding:26px 30px 38px;min-width:0}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+    h1{font-size:25px;margin:0} h2{font-size:15px;margin:0 0 16px} h3{font-size:13px;margin:0;color:var(--muted);font-weight:600}
+    .status{display:flex;align-items:center;gap:8px;color:var(--green);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+    .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+    .metric-label{color:var(--muted);font-size:12px;margin-bottom:10px}.metric-value{font-size:27px;font-weight:750;letter-spacing:-.6px}.metric-sub{color:var(--muted);font-size:11px;margin-top:7px}
+    .green{color:var(--green)}.cyan{color:var(--cyan)}.amber{color:var(--amber)}
+    .middle{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.75fr);gap:14px;margin-bottom:14px}
+    .chart{height:220px;position:relative;padding:18px 10px 34px 44px}
+    .chart svg{width:100%;height:100%;overflow:visible}.gridline{stroke:#26384f;stroke-width:1}.axis-label{fill:#71839a;font-size:10px}.area{fill:url(#area)}.line{fill:none;stroke:#69df9d;stroke-width:2.5}.chart-legend{position:absolute;right:18px;top:17px;color:var(--muted);font-size:11px}
+    .preset-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.preset{border:1px solid var(--line);background:#0d1a2b;border-radius:9px;color:var(--muted);padding:12px 8px;text-align:center;font-size:12px;cursor:pointer}
+    .preset.active{border-color:var(--cyan);background:#142b48;color:white}.preset strong{display:block;color:inherit;margin-bottom:5px}.slider-wrap{margin-top:18px}.slider-wrap input{width:100%;accent-color:var(--cyan)}
+    .bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:14px}
+    table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:var(--muted);font-weight:600;padding:0 10px 10px;border-bottom:1px solid var(--line)}td{padding:11px 10px;border-bottom:1px solid #1b2c43}tbody tr:last-child td{border-bottom:0}
+    .tag{display:inline-block;padding:4px 7px;border-radius:999px;font-size:10px;background:#16334b;color:#82c8ff}.tag.success{background:#173a30;color:#86e5ae}.tag.warn{background:#46351e;color:#ffc95e}
+    .auction-list{display:grid;gap:8px}.bid{display:flex;justify-content:space-between;align-items:center;background:#0d1a2b;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px}.rank{color:var(--cyan);font-family:monospace}.value{color:var(--green)}
+    button.control{border:1px solid var(--line);background:#172940;color:white;border-radius:8px;padding:9px 12px;font-size:12px;cursor:pointer}button.control.primary{background:#17699a;border-color:#248bd1}
+    .controls{display:flex;gap:8px;margin-top:12px}.tenant-input{background:#0d1a2b;border:1px solid var(--line);border-radius:8px;color:white;padding:8px 10px;width:150px;font-size:12px}
+    @media(max-width:1000px){.shell{grid-template-columns:70px minmax(0,1fr)}aside{padding:20px 8px}.brand span:last-child,.nav-item span,.side-status{display:none}.brand{justify-content:center;padding:0 0 28px}.nav-item{text-align:center}.metrics{grid-template-columns:repeat(2,1fr)}.middle,.bottom{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-<main>
-  <h1>The Regulator</h1>
-  <div class="muted">Live resource control plane</div>
-  <div class="grid">
-    <div class="panel"><div class="muted">Remaining budget</div><div class="metric" id="budget">$0.500000</div></div>
-    <div class="panel"><div class="muted">Preset</div><select id="preset"><option>frugal</option><option>balanced</option><option>quality-first</option></select></div>
-    <div class="panel"><div class="muted">Control plane</div><div class="metric" id="health">Checking</div></div>
-  </div>
-  <div class="panel">
-    <h2>Event stream</h2>
-    <table><thead><tr><th>Time</th><th>Type</th><th>Decision</th><th>Spend</th></tr></thead><tbody id="events"></tbody></table>
-  </div>
-</main>
+<div class="shell">
+  <aside>
+    <div class="brand"><div class="brand-mark">R</div><span>The Regulator</span></div>
+    <nav>
+      <button class="nav-item active"><span>Overview</span></button>
+      <button class="nav-item"><span>Ledger</span></button>
+      <button class="nav-item"><span>Routing</span></button>
+      <button class="nav-item"><span>Supervision</span></button>
+      <button class="nav-item"><span>Allocation</span></button>
+    </nav>
+    <div class="side-status"><span class="dot" style="display:inline-block;margin-right:7px"></span><b id="sideHealth">Control plane online</b></div>
+  </aside>
+  <main>
+    <header>
+      <div><h1>Resource Overview</h1><div class="metric-sub">Live task economics and control activity</div></div>
+      <div class="status"><span class="dot"></span><span id="health">Healthy</span></div>
+    </header>
+    <section class="metrics">
+      <div class="card"><div class="metric-label">Remaining budget</div><div class="metric-value green" id="budget">$0.500000</div><div class="metric-sub" id="budgetSub">Envelope env_demo</div></div>
+      <div class="card"><div class="metric-label">API spend</div><div class="metric-value" id="spend">$0.000000</div><div class="metric-sub">Metered provider cost</div></div>
+      <div class="card"><div class="metric-label">Active routing</div><div class="metric-value cyan" id="routeCount">0 calls</div><div class="metric-sub" id="routeSub">Awaiting traffic</div></div>
+      <div class="card"><div class="metric-label">Interventions</div><div class="metric-value amber" id="interventions">0</div><div class="metric-sub">Supervisor actions</div></div>
+    </section>
+    <section class="middle">
+      <div class="card">
+        <h2>Spend Velocity</h2>
+        <div class="chart">
+          <span class="chart-legend"><span style="color:#69df9d">●</span> Task spend</span>
+          <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label="Spend velocity chart">
+            <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69df9d" stop-opacity=".25"/><stop offset="1" stop-color="#69df9d" stop-opacity="0"/></linearGradient></defs>
+            <line class="gridline" x1="0" y1="20" x2="600" y2="20"/><line class="gridline" x1="0" y1="70" x2="600" y2="70"/><line class="gridline" x1="0" y1="120" x2="600" y2="120"/><line class="gridline" x1="0" y1="170" x2="600" y2="170"/>
+            <path class="area" id="chartArea" d="M0 170 L600 170 Z"/><path class="line" id="chartLine" d="M0 170 L600 170"/>
+            <text class="axis-label" x="0" y="196">-60m</text><text class="axis-label" x="280" y="196">-30m</text><text class="axis-label" x="574" y="196">Now</text>
+          </svg>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Cost–Quality Preset</h2>
+        <div class="preset-row">
+          <button class="preset" data-preset="frugal"><strong>Frugal</strong>Low cost</button>
+          <button class="preset active" data-preset="balanced"><strong>Balanced</strong>Default</button>
+          <button class="preset" data-preset="quality-first"><strong>Quality</strong>Top tier</button>
+        </div>
+        <div class="slider-wrap"><h3>Operating point</h3><input id="slider" type="range" min="0" max="2" value="1"></div>
+        <div class="controls"><input class="tenant-input" id="tenant" value="demo" aria-label="Tenant"><button class="control primary" id="refresh">Refresh</button></div>
+      </div>
+    </section>
+    <section class="bottom">
+      <div class="card">
+        <h2>Decision Stream</h2>
+        <table><thead><tr><th>Time</th><th>Component</th><th>Decision</th><th>Spend</th><th>Status</th></tr></thead><tbody id="events"><tr><td colspan="5" style="color:#92a2b8">Waiting for telemetry</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Slot Auction</h2>
+        <div class="auction-list" id="auctionList">
+          <div class="bid"><span><span class="rank">#1</span> research-agent</span><span class="value">0.91</span></div>
+          <div class="bid"><span><span class="rank">#2</span> code-fix-agent</span><span class="value">0.78</span></div>
+          <div class="bid"><span><span class="rank">#3</span> summary-agent</span><span class="value">0.52</span></div>
+        </div>
+        <div class="controls"><button class="control" id="clearAuction">Clear auction</button><button class="control" id="observeLoop">Test supervisor</button></div>
+      </div>
+    </section>
+  </main>
+</div>
 <script>
+const presetNames=["frugal","balanced","quality-first"];
+let selectedPreset="balanced";
 async function refresh() {
-  const health = await fetch('/health').then(r => r.json());
-  document.querySelector('#health').textContent = health.status;
-  const ledger = await fetch('/v1/ledger/t_default').then(r => r.json());
-  document.querySelector('#budget').textContent = '$' + ledger.remaining;
+  try {
+    const tenant=document.querySelector("#tenant").value.trim()||"demo";
+    const [health,ledger,events,battery]=await Promise.all([
+      fetch("/health").then(r=>r.json()),
+      fetch("/v1/ledger/"+encodeURIComponent(tenant)).then(r=>r.json()),
+      fetch("/v1/events?limit=20").then(r=>r.json()),
+      fetch("/v1/battery").then(r=>r.json())
+    ]);
+    document.querySelector("#health").textContent=health.status==="ok"?"Healthy":"Degraded";
+    document.querySelector("#sideHealth").textContent=health.status==="ok"?"Control plane online":"Control plane degraded";
+    document.querySelector("#budget").textContent="$"+ledger.remaining;
+    document.querySelector("#spend").textContent="$"+ledger.spent;
+    document.querySelector("#budgetSub").textContent="Envelope "+ledger.envelope;
+    const routes=events.filter(e=>e.kind==="metering").length;
+    document.querySelector("#routeCount").textContent=routes+" calls";
+    document.querySelector("#routeSub").textContent=routes?"Traffic observed":"Awaiting traffic";
+    const interventions=events.filter(e=>e.kind==="intervention").length;
+    document.querySelector("#interventions").textContent=interventions;
+    renderEvents(events);
+    renderChart(events);
+  } catch(error) {
+    document.querySelector("#health").textContent="Unavailable";
+    document.querySelector("#sideHealth").textContent="Control plane offline";
+  }
 }
-document.querySelector('#preset').addEventListener('change', async (event) => {
-  await fetch('/v1/presets/' + event.target.value, {method:'POST'});
+function renderEvents(events){
+  const body=document.querySelector("#events");
+  if(!events.length){body.innerHTML='<tr><td colspan="5" style="color:#92a2b8">Waiting for telemetry</td></tr>';return;}
+  body.innerHTML=events.slice(0,8).map(e=>{
+    const component=e.decision?.actor||e.kind;
+    const decision=e.decision?.type||"—";
+    const spend=Number(e.measure?.spend_usd||0).toFixed(6);
+    const tag=e.kind==="intervention"?"warn":e.kind==="metering"?"success":"";
+    return `<tr><td>${e.ts?.slice(11,19)||"—"}</td><td><span class="tag">${component}</span></td><td>${decision}</td><td>$${spend}</td><td><span class="tag ${tag}">${e.kind==="metering"?"Debited":e.kind==="intervention"?"Acted":"Recorded"}</span></td></tr>`;
+  }).join("");
+}
+function renderChart(events){
+  const samples=events.filter(e=>e.kind==="metering").slice(-12).reverse();
+  let cumulative=0; const points=samples.map((e,i)=>{cumulative+=Number(e.measure?.spend_usd||0);return [i*(600/Math.max(samples.length-1,1)),170-Math.min(cumulative*5000,140)]});
+  if(!points.length)points.push([0,170],[600,170]);
+  const line="M"+points.map(p=>p.join(" ")).join(" L");
+  document.querySelector("#chartLine").setAttribute("d",line);
+  document.querySelector("#chartArea").setAttribute("d",line+" L600 170 L0 170 Z");
+}
+async function setPreset(name){
+  selectedPreset=name;
+  await fetch("/v1/presets/"+encodeURIComponent(name),{method:"POST"});
+  document.querySelectorAll(".preset").forEach(b=>b.classList.toggle("active",b.dataset.preset===name));
+  document.querySelector("#slider").value=presetNames.indexOf(name);
+  refresh();
+}
+document.querySelectorAll(".preset").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.preset)));
+document.querySelector("#slider").addEventListener("input",e=>setPreset(presetNames[Number(e.target.value)]));
+document.querySelector("#refresh").addEventListener("click",refresh);
+document.querySelector("#observeLoop").addEventListener("click",async()=>{
+  await fetch("/v1/supervisor/observe?agent_id=gui-agent&tool=search&args=%7B%22q%22%3A%22same%22%7D&state_delta=true",{method:"POST"});
+  refresh();
 });
-refresh(); setInterval(refresh, 3000);
+document.querySelector("#clearAuction").addEventListener("click",async()=>{
+  await fetch("/v1/auction/bids?task_id=research-agent&value=0.91",{method:"POST"});
+  await fetch("/v1/auction/bids?task_id=code-fix-agent&value=0.78",{method:"POST"});
+  await fetch("/v1/auction/bids?task_id=summary-agent&value=0.52",{method:"POST"});
+  const result=await fetch("/v1/auction/clear",{method:"POST"}).then(r=>r.json());
+  document.querySelector("#auctionList").innerHTML=result.winners.map((task,i)=>`<div class="bid"><span><span class="rank">#${i+1}</span> ${task}</span><span class="value">winner</span></div>`).join("");
+});
+refresh();setInterval(refresh,3000);
 </script>
 </body>
 </html>
