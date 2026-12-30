@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.34
+httpx>=0.28
+redis>=5.2
+nats-py>=2.9
+opentelemetry-sdk>=1.29
+opentelemetry-instrumentation-fastapi>=0.50b0
