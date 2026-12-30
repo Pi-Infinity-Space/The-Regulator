@@ -1,0 +1,1 @@
+{"id":"code-fix-001","class":"code-fix","prompt":"Fix a deterministic off-by-one defect.","scoring":"deterministic","check":"pytest"}

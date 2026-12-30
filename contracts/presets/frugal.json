@@ -1,0 +1,7 @@
+{
+  "name": "frugal",
+  "version": 1,
+  "router": {"chain": ["small-cheap", "mid", "large"], "escalate_on": {"selfcheck_below": "C"}, "cache_ttl_s": 3600},
+  "supervisor": {"loop_n": 3, "stall_m": 5, "burn_k": 2.0, "ladder": ["alert", "pause", "kill"]},
+  "auction": {"window_s": 5, "bid_floor": 0.0}
+}

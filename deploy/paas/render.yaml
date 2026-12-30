@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: the-regulator
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./data/regulator.db
+      - key: REGULATOR_CAP_USD
+        value: "0.50"

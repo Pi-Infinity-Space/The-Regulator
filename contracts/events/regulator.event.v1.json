@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "regulator.event/v1",
+  "type": "object",
+  "required": ["spec", "id", "ts", "tenant", "kind", "decision", "measure"],
+  "properties": {
+    "spec": {"const": "regulator.event/v1"},
+    "id": {"type": "string"},
+    "ts": {"type": "string", "format": "date-time"},
+    "tenant": {"type": "string"},
+    "kind": {"enum": ["decision", "metering", "intervention"]},
+    "decision": {"type": "object"},
+    "measure": {"type": "object"}
+  }
+}

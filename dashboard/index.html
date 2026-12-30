@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Regulator</title>
+  <style>
+    :root { color-scheme: dark; --bg:#09111f; --panel:#111d2e; --line:#26384f; --green:#58d68d; --blue:#67aef7; --orange:#f1b84b; }
+    body { margin:0; font-family:Inter,Segoe UI,sans-serif; background:var(--bg); color:#e8eef7; }
+    main { max-width:1100px; margin:auto; padding:32px 20px; }
+    h1 { margin:0 0 8px } .muted { color:#93a4bb }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:24px 0 }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px }
+    .metric { font-size:32px; font-weight:700; color:var(--green) }
+    table { width:100%; border-collapse:collapse } th,td { text-align:left; padding:10px; border-bottom:1px solid var(--line) }
+    button,select { background:#17283e; color:white; border:1px solid var(--line); border-radius:8px; padding:9px 12px }
+    @media(max-width:800px){ .grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<main>
+  <h1>The Regulator</h1>
+  <div class="muted">Live resource control plane</div>
+  <div class="grid">
+    <div class="panel"><div class="muted">Remaining budget</div><div class="metric" id="budget">$0.500000</div></div>
+    <div class="panel"><div class="muted">Preset</div><select id="preset"><option>frugal</option><option>balanced</option><option>quality-first</option></select></div>
+    <div class="panel"><div class="muted">Control plane</div><div class="metric" id="health">Checking</div></div>
+  </div>
+  <div class="panel">
+    <h2>Event stream</h2>
+    <table><thead><tr><th>Time</th><th>Type</th><th>Decision</th><th>Spend</th></tr></thead><tbody id="events"></tbody></table>
+  </div>
+</main>
+<script>
+async function refresh() {
+  const health = await fetch('/health').then(r => r.json());
+  document.querySelector('#health').textContent = health.status;
+  const ledger = await fetch('/v1/ledger/t_default').then(r => r.json());
+  document.querySelector('#budget').textContent = '$' + ledger.remaining;
+}
+document.querySelector('#preset').addEventListener('change', async (event) => {
+  await fetch('/v1/presets/' + event.target.value, {method:'POST'});
+});
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>

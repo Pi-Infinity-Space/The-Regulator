@@ -4,7 +4,28 @@
 
 Agent frameworks are excellent at *executing* — LangGraph, AutoGen, CrewAI, and bespoke stacks all get work done. None of them is accountable for what the work *costs*. The Regulator is the deciding layer wrapped around any of them: it meters every call, ledger every dollar, routes cheap-first, watches for runaways, and allocates scarce capacity by computed value — so quality stays at baseline while spend, compute, latency, and human firefighting drop.
 
-**Status: design phase.** The architecture document and the build blueprint are complete; construction begins at Level 0. No code is shipped yet, and every number in this README is a *design target* to be validated by measurement — nothing here is a measured result or a claim about an existing product.
+**Status: runnable local build.** The repository now ships a Python sidecar, ledger, cascade registry, presets, supervisor detectors, auctioneer, dashboard, Battery harness, adapter contracts, deployment templates, and gate evidence. Provider savings and external compliance targets remain design claims until measured or certified.
+
+## Quickstart
+
+```bash
+uv python install 3.12
+uv venv --python 3.12 .venv312
+uv pip install --python .venv312/Scripts/python.exe -r requirements-dev.txt
+.venv312/Scripts/python.exe -m uvicorn sidecar.app:app --reload --port 8000
+```
+
+Open `http://localhost:8000/`, then proxy an OpenAI-compatible call:
+
+```bash
+curl http://localhost:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "x-regulator-tenant: demo" \
+  -H "x-regulator-preset: frugal" \
+  -d '{"model":"gpt-4o-mini","messages":[{"role":"user","content":"Hello"}]}'
+```
+
+Set `PROVIDER_OPENAI_API_KEY` or `PROVIDER_ANTHROPIC_API_KEY` for real provider traffic. Docker Compose is prepared under `deploy/compose.yaml`; Docker is not required for local Python execution.
 
 ## The Invariant
 
@@ -102,4 +123,4 @@ Three documents, one system: the architecture document holds the *what and why*;
 
 ## License
 
-TBD — decided at the L1 gate review, alongside the still-open product-naming question (working name: "The Regulator").
+MIT. The working product name remains "The Regulator".

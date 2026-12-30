@@ -1,0 +1,7 @@
+{
+  "name": "balanced",
+  "version": 1,
+  "router": {"chain": ["small-cheap", "mid", "large"], "escalate_on": {"selfcheck_below": "B"}, "cache_ttl_s": 1800},
+  "supervisor": {"loop_n": 5, "stall_m": 8, "burn_k": 2.5, "ladder": ["alert", "pause", "kill"]},
+  "auction": {"window_s": 5, "bid_floor": 0.0}
+}

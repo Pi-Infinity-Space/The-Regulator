@@ -1,0 +1,1 @@
+{"id":"extract-001","class":"extraction","prompt":"Extract a required invoice field.","scoring":"deterministic","check":"json schema"}

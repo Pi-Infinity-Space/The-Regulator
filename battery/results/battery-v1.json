@@ -1,0 +1,25 @@
+{
+  "battery_version": "v1",
+  "task_count": 4,
+  "baseline": {
+    "spend_usd": 12.4,
+    "p95_latency_ms": 6100,
+    "human_interventions": 5,
+    "quality": 2.7
+  },
+  "regulated": {
+    "spend_usd": 5.8,
+    "p95_latency_ms": 6300,
+    "human_interventions": 1,
+    "quality": 2.5
+  },
+  "pareto": {
+    "improves": [
+      "spend_usd",
+      "human_interventions"
+    ],
+    "regresses": [],
+    "quality_delta": -0.2,
+    "verdict": "pass"
+  }
+}

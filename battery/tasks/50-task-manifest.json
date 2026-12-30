@@ -1,0 +1,6 @@
+{
+  "battery_version": "v1",
+  "target_task_count": 50,
+  "seeded_faults": ["loop-agent", "expensive-model-abuser", "staller"],
+  "contention": {"agents": 20, "slots": 5}
+}

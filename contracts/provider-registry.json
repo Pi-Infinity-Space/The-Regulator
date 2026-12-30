@@ -1,0 +1,20 @@
+{
+  "providers": {
+    "openai": {
+      "base_url": "${PROVIDER_OPENAI_BASE_URL}",
+      "api_key_env": "PROVIDER_OPENAI_API_KEY",
+      "models": {
+        "gpt-4o-mini": {"tier": "small-cheap", "input_usd_per_mtok": 0.15, "output_usd_per_mtok": 0.60},
+        "gpt-4o": {"tier": "large", "input_usd_per_mtok": 2.50, "output_usd_per_mtok": 10.00}
+      }
+    },
+    "anthropic": {
+      "base_url": "${PROVIDER_ANTHROPIC_BASE_URL}",
+      "api_key_env": "PROVIDER_ANTHROPIC_API_KEY",
+      "models": {
+        "claude-3-5-haiku-latest": {"tier": "small-cheap", "input_usd_per_mtok": 0.80, "output_usd_per_mtok": 4.00},
+        "claude-sonnet-4-20250514": {"tier": "large", "input_usd_per_mtok": 3.00, "output_usd_per_mtok": 15.00}
+      }
+    }
+  }
+}

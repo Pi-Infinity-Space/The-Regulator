@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: the-regulator
+spec:
+  selector:
+    app: the-regulator
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: 8000

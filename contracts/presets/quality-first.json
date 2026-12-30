@@ -1,0 +1,7 @@
+{
+  "name": "quality-first",
+  "version": 1,
+  "router": {"chain": ["mid", "large"], "escalate_on": {"selfcheck_below": "A"}, "cache_ttl_s": 300},
+  "supervisor": {"loop_n": 8, "stall_m": 12, "burn_k": 3.0, "ladder": ["alert", "pause", "merge", "restart", "early-stop", "kill"]},
+  "auction": {"window_s": 5, "bid_floor": 0.0}
+}

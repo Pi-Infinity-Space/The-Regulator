@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: the-regulator
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: the-regulator
+  template:
+    metadata:
+      labels:
+        app: the-regulator
+    spec:
+      containers:
+        - name: sidecar
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: sqlite:///./data/regulator.db
+          resources:
+{{ toYaml .Values.resources | indent 12 }}
